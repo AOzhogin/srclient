@@ -1,6 +1,6 @@
-module srclient
+module github.com/riferrei/srclient
 
-go 1.25
+go 1.26.0
 
 require (
 	github.com/linkedin/goavro/v2 v2.15.0
