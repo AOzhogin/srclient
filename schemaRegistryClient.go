@@ -126,6 +126,7 @@ type Reference struct {
 type Schema struct {
 	id         int
 	schema     string
+	subject    string
 	schemaType *SchemaType
 	version    int
 	references []Reference
@@ -150,14 +151,18 @@ type schemaRequest struct {
 	References []Reference `json:"references,omitempty"`
 }
 
-type schemaResponse struct {
-	Subject    string      `json:"subject"`
-	Version    int         `json:"version"`
-	Schema     string      `json:"schema"`
-	SchemaType *SchemaType `json:"schemaType"`
-	ID         int         `json:"id"`
-	References []Reference `json:"references"`
-}
+type (
+	schemaResponseList []schemaResponse
+
+	schemaResponse struct {
+		Subject    string      `json:"subject"`
+		Version    int         `json:"version"`
+		Schema     string      `json:"schema"`
+		SchemaType *SchemaType `json:"schemaType"`
+		ID         int         `json:"id"`
+		References []Reference `json:"references"`
+	}
+)
 
 type isCompatibleResponse struct {
 	IsCompatible bool `json:"is_compatible"`
@@ -181,6 +186,7 @@ type subjectVersionPair struct {
 }
 
 const (
+	schemas             = "/schemas"
 	schemaByID          = "/schemas/ids/%d"
 	subjectVersionsByID = "/schemas/ids/%d/versions"
 	subjectBySubject    = "/subjects/%s"
@@ -266,6 +272,22 @@ func (client *SchemaRegistryClient) ResetCache() {
 	client.subjectSchemaCacheLock.Unlock()
 }
 
+// GetSchemas gets the schema associated with the given id.
+func (client *SchemaRegistryClient) GetSchemas(schemaID int) (schemaResponseList, error) {
+
+	resp, err := client.httpRequest("GET", schemas, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var schemaResp = new(schemaResponseList)
+	if err = json.Unmarshal(resp, &schemaResp); err != nil {
+		return nil, err
+	}
+
+	return *schemaResp, nil
+}
+
 // GetSchema gets the schema associated with the given id.
 func (client *SchemaRegistryClient) GetSchema(schemaID int) (*Schema, error) {
 
@@ -298,6 +320,7 @@ func (client *SchemaRegistryClient) GetSchema(schemaID int) (*Schema, error) {
 
 	var schema = &Schema{
 		id:         schemaID,
+		subject:    schemaResp.Subject,
 		schema:     schemaResp.Schema,
 		version:    schemaResp.Version,
 		schemaType: schemaResp.SchemaType,
@@ -558,6 +581,7 @@ func (client *SchemaRegistryClient) LookupSchema(subject string, schema string, 
 	}
 	var gotSchema = &Schema{
 		id:         schemaResp.ID,
+		subject:    schemaResp.Subject,
 		schema:     schemaResp.Schema,
 		schemaType: schemaResp.SchemaType,
 		version:    schemaResp.Version,
@@ -723,6 +747,7 @@ func (client *SchemaRegistryClient) getVersion(subject string, version string) (
 	}
 	var schema = &Schema{
 		id:         schemaResp.ID,
+		subject:    schemaResp.Subject,
 		schema:     schemaResp.Schema,
 		schemaType: schemaResp.SchemaType,
 		version:    schemaResp.Version,
@@ -821,6 +846,7 @@ func NewSchema(
 	references []Reference,
 	codec *goavro.Codec,
 	jsonSchema *jsonschema.Schema,
+	subject string,
 ) (*Schema, error) {
 	if schema == "" {
 		return nil, errors.New("schema cannot be nil")
@@ -828,6 +854,7 @@ func NewSchema(
 	return &Schema{
 		id:         id,
 		schema:     schema,
+		subject:    subject,
 		schemaType: &schemaType,
 		version:    version,
 		references: references,
@@ -844,6 +871,11 @@ func (schema *Schema) ID() int {
 // Schema ensures access to Schema
 func (schema *Schema) Schema() string {
 	return schema.schema
+}
+
+// Subject ensures access to Subject
+func (schema *Schema) Subject() string {
+	return schema.subject
 }
 
 // SchemaType ensures access to SchemaType

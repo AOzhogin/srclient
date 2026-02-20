@@ -100,6 +100,27 @@ func (mck *MockSchemaRegistryClient) SetSchema(id int, subject string, schema st
 }
 
 // GetSchema Returns a Schema for the given ID
+func (mck *MockSchemaRegistryClient) GetSchemas() (schemaResponseList, error) {
+
+	allSchemas := make(schemaResponseList, len(mck.schemaIDs))
+
+	var count int
+	for _, schema := range mck.schemaIDs {
+		allSchemas[count] = schemaResponse{
+			Subject:    schema.subject,
+			Version:    schema.version,
+			Schema:     schema.schema,
+			SchemaType: schema.schemaType,
+			ID:         schema.id,
+			References: schema.references,
+		}
+		count++
+	}
+
+	return allSchemas, nil
+}
+
+// GetSchema Returns a Schema for the given ID
 func (mck *MockSchemaRegistryClient) GetSchema(schemaID int) (*Schema, error) {
 	thisSchema, ok := mck.schemaIDs[schemaID]
 	if !ok {

@@ -249,7 +249,7 @@ func TestSchemaRegistryClient_LookupSchemaWithoutReferences(t *testing.T) {
 
 	{
 		errorCode = 40401
-		errorMessage = "Subject 'test1' not found"
+		errorMessage = "subject 'test1' not found"
 		server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 			var errorResp struct {
 				ErrorCode int    `json:"error_code"`
@@ -651,6 +651,7 @@ func TestNewSchema(t *testing.T) {
 	const (
 		anId        = 3
 		aSchema     = "payload"
+		aSubject    = "test1"
 		aSchemaType = Protobuf
 		aVersion    = 2
 	)
@@ -672,11 +673,11 @@ func TestNewSchema(t *testing.T) {
 	)
 	mockCodec, _ := goavro.NewCodec(`"string"`)
 	{
-		_, err := NewSchema(anId, "", aSchemaType, aVersion, nil, nil, nil)
+		_, err := NewSchema(anId, "", aSchemaType, aVersion, nil, nil, nil, "")
 		assert.EqualError(t, err, "schema cannot be nil")
 	}
 	{
-		schema, err := NewSchema(anId, aSchema, aSchemaType, aVersion, nil, nil, nil)
+		schema, err := NewSchema(anId, aSchema, aSchemaType, aVersion, nil, nil, nil, "")
 		assert.NoError(t, err)
 		assert.Equal(t, anId, schema.ID())
 		assert.Equal(t, aSchema, schema.Schema())
@@ -696,6 +697,7 @@ func TestNewSchema(t *testing.T) {
 			references,
 			mockCodec,
 			jsonSchema,
+			aSubject,
 		)
 		assert.NoError(t, err)
 		assert.Equal(t, anId, schema.ID())
@@ -705,6 +707,7 @@ func TestNewSchema(t *testing.T) {
 		assert.Equal(t, references, schema.References())
 		assert.Equal(t, mockCodec, schema.Codec())
 		assert.Equal(t, jsonSchema, schema.JsonSchema())
+		assert.Equal(t, aSubject, schema.Subject())
 	}
 }
 
